@@ -68,6 +68,13 @@ main,
   text-decoration: none;
 }
 
+.wordmark-logo {
+  display: block;
+  width: 150px;
+  height: 50px;
+  object-fit: contain;
+}
+
 .wordmark-icon {
   width: 31px;
   height: 31px;
@@ -1130,8 +1137,12 @@ h2 {
   }
 
   .wordmark {
-    gap: 8px;
-    font-size: 17px;
+    gap: 0;
+  }
+
+  .wordmark-logo {
+    width: 120px;
+    height: 40px;
   }
 
   .wordmark-icon {
