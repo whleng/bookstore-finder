@@ -9,9 +9,8 @@ export default function SiteHeader() {
   const onDirectory = pathname === "/" || pathname === "/bookstores";
 
   return <header className="site-header">
-    <a className="wordmark" href={onDirectory ? "#" : "/"} aria-label="bookloop home">
-      <span className="wordmark-icon" aria-hidden="true">b.</span>
-      <span>bookloop<span className="wordmark-period">.</span></span>
+    <a className="wordmark" href={onDirectory ? "#" : "/"} aria-label="Epilog home">
+      <img className="wordmark-logo" src="/Epilog.png" alt="Epilog" />
     </a>
     <nav className="site-nav" aria-label="Main navigation">
       <a className="nav-link" href={onDirectory ? "#cities" : "/#cities"}>Bookshops</a>
