@@ -1,4 +1,5 @@
 import { profilePath, webUrl, type Shop, type ShopEvent, type Spotlight } from "@/lib/models";
+import { googleDirectionsLink } from "@/lib/google-maps";
 import BookMap from "./leaflet-map";
 
 export type ProfilePhoto = { url: string; alt: string; credit: string | null };
@@ -24,9 +25,7 @@ export default function ShopProfile({ shop, photos = [], spotlight, events = [],
     id: shop.id, name: shop.name, lat: shop.latitude, lng: shop.longitude,
     href: preview ? undefined : profilePath(shop.city.slug, shop.slug),
   }] : [];
-  const directions = map[0]
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${map[0].lat},${map[0].lng}`)}`
-    : undefined;
+  const directions = googleDirectionsLink(shop.google_maps_url, shop.latitude, shop.longitude);
   const hours = Object.entries(shop.opening_hours ?? {}).filter(([, value]) => typeof value === "string");
   const social = Object.entries(shop.social_links ?? {}).flatMap(([label, value]) => {
     const url = typeof value === "string" ? webUrl(value) : undefined;

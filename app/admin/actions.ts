@@ -5,6 +5,14 @@ import { draftBucket, photoBucket, type PublicationStatus } from "@/lib/models";
 import { editorDb, requireAdmin } from "@/lib/supabase";
 import { isId, shopFields } from "@/lib/admin-fields";
 
+import { resolveMapsLink } from "@/lib/google-maps";
+
+export async function importGoogleMapsLink(input: string) {
+  await requireAdmin();
+  if (typeof input !== "string") return { error: "Enter a valid HTTPS Google Maps link." };
+  return resolveMapsLink(input);
+}
+
 const editPath = (id: string) => `/admin/bookstores/${id}`;
 function withError(path: string, error: string): never {
   redirect(`${path}?error=${encodeURIComponent(error)}`);
@@ -98,6 +106,31 @@ export async function changePublication(id: string, status: PublicationStatus) {
     }
   }
   redirect(`${path}?saved=1`);
+}
+
+export async function deleteBookstore(id: string) {
+  const db = await requireAdmin();
+  if (!isId(id)) redirect("/admin");
+  const path = editPath(id);
+
+  // Stop serving the listing and block new photo approvals before removing its files.
+  const archived = await db.from("bookstores").update({ publication_status: "archived" })
+    .eq("id", id).select("id").single();
+  if (archived.error) return withError(path, "Could not prepare this bookstore for deletion.");
+
+  const photos = await db.from("bookstore_photos").select("id").eq("bookstore_id", id);
+  if (photos.error) return withError(path, "Bookstore archived, but its photos could not be checked. Retry deletion.");
+  const ids = photos.data.map(photo => photo.id as string);
+  if (ids.length) {
+    for (const bucket of [photoBucket, draftBucket]) {
+      const removed = await db.storage.from(bucket).remove(ids);
+      if (removed.error) return withError(path, "Bookstore archived, but photo cleanup failed. Retry deletion.");
+    }
+  }
+
+  const deleted = await db.from("bookstores").delete().eq("id", id).select("id").single();
+  if (deleted.error) return withError(path, "Bookstore archived, but deletion failed. Please retry.");
+  redirect("/admin?deleted=1");
 }
 
 export async function uploadPhoto(bookstoreId: string, form: FormData) {

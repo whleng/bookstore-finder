@@ -28,12 +28,19 @@ Open [the directory](http://localhost:3000/bookstores) or [the admin workspace](
 
 These accounts are for the local database only. See the [production admin setup](supabase/README.md#hosted-projects-later) for individually provisioned accounts.
 
+### Import a bookstore’s Google Maps location
+
+Paste the branch’s Google Maps place or share link in the bookstore editor, select **Look up coordinates**, and check the proposed pin. Select **Use these coordinates**, then save the listing. If the URL doesn’t identify a single pin, enter latitude and longitude manually. The lookup never uses the map’s viewport center.
+
+The public profile’s Directions link uses the saved branch location even if the embedded map doesn’t load. No Google Maps API key is required. On an existing local stack, apply the new column with `supabase migration up --local` without resetting existing listings.
+
 ### Verify the migration
 
 ```sh
 npm run typecheck
 npm run build
 node scripts/check-seed.mjs
+node tests/google-maps.test.mjs
 supabase test db
 npx playwright install chromium
 npm run test:e2e

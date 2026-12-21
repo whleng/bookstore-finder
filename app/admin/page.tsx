@@ -5,8 +5,9 @@ import { signOut } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function Admin() {
+export default async function Admin({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   const db = await requireAdmin();
+  const query = await searchParams;
   const result = await db.from("bookstores").select("id,name,publication_status,city:cities(name)")
     .order("updated_at", { ascending: false });
   if (result.error) throw result.error;
@@ -14,6 +15,7 @@ export default async function Admin() {
     <section className="bl-hero">
       <p className="eyebrow"><span className="eyebrow-dot" aria-hidden="true" />Bookloop team</p>
       <h1>Bookstore admin</h1>
+      {query.deleted === "1" && <p className="status-message" role="status">Bookstore deleted.</p>}
       <div className="bl-actions">
         <BookloopLink href="/admin/bookstores/new" arrow>New bookstore</BookloopLink>
         <form action={signOut}><BookloopButton type="submit" variant="secondary">Sign out</BookloopButton></form>

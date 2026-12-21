@@ -32,7 +32,7 @@ test("Events preserves its URL, illustration, and combined filters", async ({ pa
   await expect(page.getByRole("link", { name: "Events" })).toHaveAttribute("aria-current", "page");
   await expect(page.locator(".events-hero-doodle svg")).toBeVisible();
   await expect(page.locator(".event-card")).toHaveCount(11);
-  await page.getByLabel("City", { exact: true }).selectOption("chicago");
+  await page.getByRole("combobox", { name: "City", exact: true }).selectOption("chicago");
   await expect(page.locator(".event-card")).toHaveCount(4);
   await page.getByRole("button", { name: "Next 7 days" }).click();
   await expect(page.locator(".event-card")).toHaveCount(2);
@@ -44,11 +44,11 @@ test("Events preserves its URL, illustration, and combined filters", async ({ pa
 test("the directory filters by city and search even when map tiles fail", async ({ page }) => {
   await page.route(/https:\/\/[^/]*tile\.openstreetmap\.org\//, route => route.abort());
   await page.goto("/bookstores?city=chicago");
-  await expect(page.getByRole("button", { name: /Softcover Social/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /The Paper Garden/ })).toHaveCount(0);
+  await expect(page.locator(".store-button").filter({ hasText: /Softcover Social/ })).toBeVisible();
+  await expect(page.locator(".store-button").filter({ hasText: /The Paper Garden/ })).toHaveCount(0);
   await page.getByRole("searchbox", { name: "Search bookstores" }).fill("North Star");
-  await expect(page.getByRole("button", { name: /North Star Books/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Softcover Social/ })).toHaveCount(0);
+  await expect(page.locator(".store-button").filter({ hasText: /North Star Books/ })).toBeVisible();
+  await expect(page.locator(".store-button").filter({ hasText: /Softcover Social/ })).toHaveCount(0);
 });
 
 test("city cards and bookstore buttons keep the original map interaction", async ({ page }) => {
@@ -58,7 +58,7 @@ test("city cards and bookstore buttons keep the original map interaction", async
   const cities = page.getByRole("group", { name: "Pilot cities" });
   await expect(cities.getByRole("button")).toHaveCount(3);
   await cities.getByRole("button", { name: /Chicago/ }).click();
-  await page.getByRole("button", { name: /Softcover Social/ }).click();
+  await page.locator(".store-button").filter({ hasText: /Softcover Social/ }).click();
   await expect(page.locator(".leaflet-popup")).toContainText("Softcover Social");
   await expect(page.locator(".bookshop-pin-selected")).toHaveAttribute("title", "Softcover Social (sample)");
   await expect(page.getByRole("link", { name: "View bookstore profile" })).toHaveAttribute("href", "/bookstores/chicago/chi-softcover");
@@ -74,22 +74,39 @@ test("an authenticated non-admin cannot access editing", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/login(?:\?|$)/);
 });
 
-test("an admin can preview, publish, and archive a bookstore", async ({ page, browser, baseURL }) => {
+test("an admin can import, publish, archive, and delete a bookstore", async ({ page, browser, baseURL }) => {
+  test.setTimeout(60_000);
   const slug = "e2e-" + randomUUID();
   const name = "Bookloop Test " + slug.slice(-8);
   const path = "/bookstores/singapore/" + slug;
   const anonymous = await browser.newContext({ baseURL });
   const visitor = await anonymous.newPage();
+  await visitor.route(/https:\/\/[^/]*tile\.openstreetmap\.org\//, route => route.abort());
 
   try {
     await login(page, "admin@bookloop.test", "Bookloop-local-admin-123!");
     await page.getByRole("link", { name: "New bookstore" }).click();
     await page.getByLabel("Name", { exact: true }).fill(name);
-    await page.getByLabel("City", { exact: true }).selectOption({ label: "Singapore" });
+    await page.getByRole("combobox", { name: "City", exact: true }).selectOption({ label: "Singapore" });
     await page.getByLabel("Slug").fill(slug);
     await page.getByLabel("Address", { exact: true }).fill("1 Test Lane");
     await page.getByLabel("Latitude").fill("1.29");
     await page.getByLabel("Longitude").fill("103.85");
+    const link = page.getByLabel("Google Maps link", { exact: true });
+    await link.fill("https://www.google.com/maps/place/Branch/@1,2,15z");
+    await page.getByRole("button", { name: "Look up coordinates" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "exact pin" })).toBeVisible();
+    await expect(page.getByLabel("Latitude")).toHaveValue("1.29");
+    await expect(page.getByLabel("Longitude")).toHaveValue("103.85");
+
+    const place = "https://www.google.com/maps/place/Branch/@1,2,15z/data=!8m2!3d1.291!4d103.851";
+    await link.fill(place);
+    await page.getByRole("button", { name: "Look up coordinates" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Found latitude 1.291, longitude 103.851" })).toBeVisible();
+    await expect(page.getByLabel("Latitude")).toHaveValue("1.29");
+    await page.getByRole("button", { name: "Use these coordinates" }).click();
+    await expect(page.getByLabel("Latitude")).toHaveValue("1.291");
+    await expect(page.getByLabel("Longitude")).toHaveValue("103.851");
     await page.getByRole("button", { name: "Create draft" }).click();
     await expect(page).toHaveURL(/\/admin\/bookstores\/(?!new$)[\w-]+/);
     const editPath = page.url();
@@ -101,19 +118,35 @@ test("an admin can preview, publish, and archive a bookstore", async ({ page, br
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
 
     await page.goto(editPath);
+    await expect(page.getByRole("link", { name: "Open linked place in Google Maps" })).toHaveAttribute("href", place);
+    await expect(page.getByLabel("Latitude")).toHaveValue("1.291");
     await page.getByRole("button", { name: "Publish", exact: true }).click();
     await expect(async () => {
       expect((await visitor.goto(path))?.status()).toBe(200);
       await expect(visitor.getByRole("heading", { name, exact: true })).toBeVisible();
     }).toPass({ timeout: 10_000 });
+    await expect(visitor.getByRole("link", { name: "Directions" })).toHaveAttribute(
+      "href", "https://www.google.com/maps/dir/?api=1&destination=1.291%2C103.851",
+    );
     await visitor.goto(`/bookstores?city=singapore&q=${encodeURIComponent(name)}`);
-    await visitor.getByRole("button", { name: new RegExp(name) }).click();
+    await visitor.locator(".store-button").filter({ hasText: name }).click();
     await expect(visitor.getByRole("link", { name: "View bookstore profile" })).toHaveAttribute("href", path);
 
     await page.getByRole("button", { name: "Archive", exact: true }).click();
     await expect(async () => {
       expect((await visitor.goto(path))?.status()).toBe(404);
     }).toPass({ timeout: 10_000 });
+    const deleteButton = page.getByRole("button", { name: "Delete bookstore" });
+    const cancel = page.waitForEvent("dialog").then(dialog => dialog.dismiss());
+    await deleteButton.click();
+    await cancel;
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    const confirm = page.waitForEvent("dialog").then(dialog => dialog.accept());
+    await deleteButton.click();
+    await confirm;
+    await expect(page.getByRole("status").filter({ hasText: "Bookstore deleted." })).toBeVisible();
+    await expect(page.getByRole("link", { name, exact: true })).toHaveCount(0);
+    expect((await page.goto(editPath))?.status()).toBe(404);
   } finally {
     await anonymous.close();
   }
