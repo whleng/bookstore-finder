@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 
 export default async function SubmitEventPage() {
   let stores: SubmissionStore[] = [];
+  let previewOnly = false;
 
   try {
     const db = publicDb();
@@ -30,7 +31,16 @@ export default async function SubmitEventPage() {
       });
     }
   } catch {
-    // Preview-only builds can render without Supabase credentials.
+    previewOnly = true;
+  }
+
+  if (!stores.length) {
+    previewOnly = true;
+    stores = [
+      { id: "preview-paper-garden", name: "The Paper Garden", cityName: "Singapore", timeZone: "Asia/Singapore" },
+      { id: "preview-paper-moon", name: "Paper Moon Books", cityName: "New York City", timeZone: "America/New_York" },
+      { id: "preview-softcover", name: "Softcover Social", cityName: "Chicago", timeZone: "America/Chicago" },
+    ];
   }
 
   return <>
@@ -39,8 +49,7 @@ export default async function SubmitEventPage() {
       <h1>Submit an event</h1>
       <p>Share an upcoming reading, author event, book club, workshop or community event at a published bookstore.</p>
     </section>
-    {stores.length
-      ? <EventSubmissionForm stores={stores} />
-      : <section className="bl-panel"><p>The live bookstore list is unavailable right now. Please try again shortly.</p></section>}
+    {previewOnly && <p className="bl-status">Preview only — submissions are disabled until Supabase is configured.</p>}
+    <EventSubmissionForm stores={stores} previewOnly={previewOnly} />
   </>;
 }

@@ -13,7 +13,7 @@ export type SubmissionStore = {
   timeZone: string;
 };
 
-export default function EventSubmissionForm({ stores }: { stores: SubmissionStore[] }) {
+export default function EventSubmissionForm({ stores, previewOnly = false }: { stores: SubmissionStore[]; previewOnly?: boolean }) {
   const [storeId, setStoreId] = useState(stores[0]?.id ?? "");
   const store = stores.find(item => item.id === storeId);
   const action = submitEventSubmission.bind(null, store?.timeZone ?? "UTC");
@@ -92,6 +92,6 @@ export default function EventSubmissionForm({ stores }: { stores: SubmissionStor
     <div hidden><label>Website<input name="company_website" tabIndex={-1} autoComplete="off" /></label></div>
 
     <p>Only the Epilog team can see your submission. We may use your email to verify event details.</p>
-    <BookloopButton type="submit" disabled={pending}>{pending ? "Submitting…" : "Submit event"}</BookloopButton>
+    <BookloopButton type="submit" disabled={pending || previewOnly}>{pending ? "Submitting…" : previewOnly ? "Preview only" : "Submit event"}</BookloopButton>
   </form>;
 }
