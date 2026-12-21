@@ -41,7 +41,6 @@ export default function EventsPage() {
       <EventFinder />
 
       <section className="about event-about">
-        <span className="about-mark" aria-hidden="true">✳</span>
         <div>
           <p className="eyebrow">Have a favorite bookstore event?</p>
           <p className="about-copy">The prototype shows how city and date discovery could work. Event details should eventually link to the bookstore or original event source.</p>

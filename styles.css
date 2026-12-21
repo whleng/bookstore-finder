@@ -241,13 +241,6 @@ a:focus-visible,
   font-size: clamp(19px, 2.4vw, 25px);
 }
 
-.city-arrow {
-  position: absolute;
-  right: 19px;
-  bottom: 20px;
-  color: var(--green);
-  font-size: 16px;
-}
 
 .explorer {
   padding: 36px 0 75px;
@@ -482,10 +475,8 @@ a:focus-visible,
 }
 
 .about {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 610px);
-  gap: 12px;
-  align-items: start;
+  display: block;
+  max-width: 680px;
   padding: 27px 0 54px;
   border-top: 1px solid var(--line);
 }
@@ -520,9 +511,15 @@ a:focus-visible,
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 10px;
+  line-height: 1.5;
 }
 
 .site-footer span:last-child span {
@@ -932,22 +929,6 @@ h2 {
   letter-spacing: 1px;
 }
 
-.city-icon {
-  width: 37px;
-  height: 37px;
-  display: grid;
-  place-items: center;
-  border: 1.5px solid var(--ink);
-  border-radius: 50%;
-  color: var(--ink);
-  background: rgb(255 249 238 / 46%);
-  font-size: 21px;
-  transition: transform 180ms ease;
-}
-
-.city-card:hover .city-icon {
-  transform: rotate(18deg) scale(1.08);
-}
 
 .city-card-bottom {
   align-items: end;
@@ -969,18 +950,6 @@ h2 {
   font-weight: 500;
 }
 
-.city-arrow {
-  width: 34px;
-  height: 34px;
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  border: 1.5px solid var(--ink);
-  border-radius: 50%;
-  color: var(--paper);
-  background: var(--ink);
-  font-size: 16px;
-}
 
 .explorer {
   padding: 38px 0 75px;
@@ -1059,7 +1028,7 @@ h2 {
 }
 
 .about {
-  grid-template-columns: 42px minmax(0, 680px);
+  max-width: 680px;
   border-top: 2px dashed var(--line);
 }
 
@@ -1241,14 +1210,17 @@ h2 {
   }
 
   .about {
-    grid-template-columns: 34px minmax(0, 1fr);
+    max-width: 100%;
   }
 
   .site-footer {
+    min-height: 76px;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
+    gap: 4px;
     padding: 14px 0;
+    text-align: center;
     font-size: 10px;
   }
 }
@@ -1340,13 +1312,6 @@ h2 {
   font-family: "Playfair Display", Georgia, serif;
   font-size: 14px;
   font-style: italic;
-}
-
-.about-photo figcaption span:last-child {
-  color: var(--orange);
-  font-family: "DM Sans", sans-serif;
-  font-size: 20px;
-  font-style: normal;
 }
 
 .about-note {
