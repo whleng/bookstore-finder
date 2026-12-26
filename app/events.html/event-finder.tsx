@@ -3,6 +3,18 @@
 import { useEffect, useState } from "react";
 import { cities, eventTypeLabels, sampleEvents, type City, type EventType, type SampleEvent } from "./sample-events";
 
+export type PublicEvent = {
+  id: string;
+  city: City;
+  store: string;
+  neighborhood: string;
+  title: string;
+  type: EventType;
+  startsAt: string;
+  sourceUrl: string | null;
+  rsvpUrl: string | null;
+};
+
 const datePresets = [
   ["all", "Any date"],
   ["7", "Next 7 days"],
@@ -38,6 +50,28 @@ function eventDateLabel(date: Date) {
   }).format(date);
 }
 
+function PublicEventCard({ event, date }: { event: PublicEvent; date: Date }) {
+  const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(date);
+  return <article className="event-card">
+    <div className="event-date-tile"><span>{eventDateLabel(date)}</span><strong>{time}</strong></div>
+    <div className="event-card-copy">
+      <div className="event-card-meta">
+        <div className="event-kind-tags">
+          <span className="event-kind" data-event-type={event.type}>{eventTypeLabels[event.type]}</span>
+        </div>
+      </div>
+      <h3>{event.title}</h3>
+      <p className="event-venue">{event.store} <span>·</span> {event.neighborhood}, {cities[event.city]}</p>
+      {(event.sourceUrl || event.rsvpUrl) && <p className="event-venue">
+        {event.sourceUrl && <a href={event.sourceUrl} target="_blank" rel="noreferrer">Event page</a>}
+        {event.sourceUrl && event.rsvpUrl && " · "}
+        {event.rsvpUrl && <a href={event.rsvpUrl} target="_blank" rel="noreferrer">RSVP</a>}
+      </p>}
+    </div>
+    <span className="event-card-arrow" aria-hidden="true">↗</span>
+  </article>;
+}
+
 function EventCard({ event, date }: { event: SampleEvent; date: Date }) {
   return (
     <article className="event-card">
@@ -61,7 +95,7 @@ function EventCard({ event, date }: { event: SampleEvent; date: Date }) {
   );
 }
 
-export default function EventFinder() {
+export default function EventFinder({ publicEvents = [] }: { publicEvents?: PublicEvent[] }) {
   const [today, setToday] = useState<Date | null>(null);
   const [city, setCity] = useState<City | "all">("all");
   const [activeRange, setActiveRange] = useState<DateRange>("all");
@@ -76,12 +110,19 @@ export default function EventFinder() {
   }, []);
 
   const end = today ? rangeEndDate(today, activeRange) : null;
-  const events = today && sampleEvents
+  const publicEventRows = today ? publicEvents
+    .filter((event) => city === "all" || event.city === city)
+    .filter((event) => selectedTypes.length === 0 || selectedTypes.includes(event.type))
+    .map((event) => ({ event, date: new Date(event.startsAt) }))
+    .filter(({ date }) => specificDate ? dateKey(date) === specificDate : !end || date <= end)
+    .sort((a, b) => a.date.getTime() - b.date.getTime()) : [];
+  const sampleEventRows = today && !publicEvents.length ? sampleEvents
     .filter((event) => city === "all" || event.city === city)
     .filter((event) => selectedTypes.length === 0 || event.types.some((type) => selectedTypes.includes(type)))
     .map((event) => ({ event, date: dateAfter(today, event.daysFromNow) }))
     .filter(({ date }) => specificDate ? dateKey(date) === specificDate : !end || date <= end)
-    .sort((a, b) => a.date.getTime() - b.date.getTime());
+    .sort((a, b) => a.date.getTime() - b.date.getTime()) : [];
+  const events = publicEvents.length ? publicEventRows : sampleEventRows;
 
   return (
     <section className="event-finder" id="event-list" aria-labelledby="event-finder-title">
@@ -91,7 +132,7 @@ export default function EventFinder() {
           <h2 id="event-finder-title">Upcoming events.</h2>
         </div>
         <p className="city-hint" id="event-count" aria-live="polite">
-          {events && `${events.length} sample event${events.length === 1 ? "" : "s"}`}
+          {events && `${events.length} ${publicEvents.length ? "event" : "sample event"}${events.length === 1 ? "" : "s"}`}
         </p>
       </div>
 
@@ -152,9 +193,12 @@ export default function EventFinder() {
       </div>
 
       <div id="event-listings" className="event-listings" aria-live="polite">
-        {events && (events.length ? events.map(({ event, date }) => <EventCard key={event.id} event={event} date={date} />) : (
+        {events && (events.length ? (publicEvents.length
+          ? publicEventRows.map(row => <PublicEventCard key={row.event.id} event={row.event} date={row.date} />)
+          : sampleEventRows.map(row => <EventCard key={row.event.id} event={row.event} date={row.date} />)
+        ) : (
           <div className="event-empty">
-            <span aria-hidden="true">📚</span><h3>No sample events match those filters</h3><p>Try another event type, date, or city.</p>
+            <span aria-hidden="true">📚</span><h3>No {publicEvents.length ? "" : "sample "}events match those filters</h3><p>Try another event type, date, or city.</p>
           </div>
         ))}
       </div>

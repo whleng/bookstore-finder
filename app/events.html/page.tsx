@@ -1,12 +1,51 @@
 import type { Metadata, Viewport } from "next";
-import EventFinder from "./event-finder";
+import { publicDb } from "@/lib/supabase";
+import EventFinder, { type PublicEvent } from "./event-finder";
 
 export const metadata: Metadata = {
   title: { absolute: "Upcoming Book Events — bookloop" },
 };
 export const viewport: Viewport = { themeColor: "#fff9ee" };
 
-export default function EventsPage() {
+export default async function EventsPage() {
+  let publicEvents: PublicEvent[] = [];
+
+  try {
+    const db = publicDb();
+    const { data, error } = await db
+      .from("events")
+      .select("id,title,venue_name,starts_at,source_url,rsvp_url,event_type,city:cities(slug,name),bookstore:bookstores(name,neighborhood)")
+      .eq("publication_status", "published")
+      .eq("event_status", "scheduled")
+      .gte("starts_at", new Date().toISOString())
+      .order("starts_at", { ascending: true });
+
+    if (!error) {
+      publicEvents = (data ?? []).flatMap(row => {
+        const city = Array.isArray(row.city) ? row.city[0] : row.city;
+        const store = Array.isArray(row.bookstore) ? row.bookstore[0] : row.bookstore;
+        const citySlug = typeof city?.slug === "string" ? city.slug : "";
+        const validCities = ["singapore", "new-york", "chicago"] as const;
+        if (!validCities.includes(citySlug as typeof validCities[number])) return [];
+        if (!row.starts_at || typeof row.event_type !== "string") return [];
+        const validTypes = ["author-events", "book-clubs", "readings", "poetry-open-mic", "kids-storytime", "workshops", "community-fundraisers", "other"] as const;
+        if (!validTypes.includes(row.event_type as typeof validTypes[number])) return [];
+        return [{
+          id: row.id,
+          city: citySlug as "singapore" | "new-york" | "chicago",
+          store: typeof store?.name === "string" ? store.name : row.venue_name || "Bookstore event",
+          neighborhood: typeof store?.neighborhood === "string" ? store.neighborhood : "",
+          title: row.title,
+          type: row.event_type as "author-events" | "book-clubs" | "readings" | "poetry-open-mic" | "kids-storytime" | "workshops" | "community-fundraisers" | "other",
+          startsAt: row.starts_at,
+          sourceUrl: row.source_url,
+          rsvpUrl: row.rsvp_url,
+        }];
+      });
+    }
+  } catch {
+    publicEvents = [];
+  }
   return (
     <div className="events-page" style={{ display: "contents" }}>
       <aside className="prototype-banner" aria-label="Prototype data notice">
@@ -38,13 +77,12 @@ export default function EventsPage() {
         </div>
       </section>
 
-      <EventFinder />
+      <EventFinder publicEvents={publicEvents} />
 
       <section className="about event-about">
-        <span className="about-mark" aria-hidden="true">✳</span>
         <div>
-          <p className="eyebrow">Have a favorite bookstore event?</p>
-          <p className="about-copy">The prototype shows how city and date discovery could work. Event details should eventually link to the bookstore or original event source.</p>
+          <p className="eyebrow">Have an upcoming bookstore event?</p>
+          <a className="primary-link" href="/events/submit">Submit an event <span aria-hidden="true">↗</span></a>
         </div>
       </section>
     </div>
