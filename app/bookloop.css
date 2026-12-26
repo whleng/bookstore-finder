@@ -37,3 +37,27 @@
 .bl-admin .header-link { display: inline-flex; align-items: center; min-height: 40px; cursor: pointer; }
 .bl-admin .bl-field :is(input, select, textarea):focus-visible,
 .bl-admin button.header-link:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+.bl-site-footer {
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  padding-block: .75rem;
+}
+
+.bl-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+  font-size: .8125rem;
+}
+
+.bl-footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--green-dark);
+  text-underline-offset: .2em;
+}
+
+.bl-contact-entry { overflow-wrap: anywhere; }
+.bl-contact-entry .bl-preserve { white-space: pre-wrap; }

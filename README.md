@@ -44,6 +44,14 @@ Stop the dev server before Playwright. The suite launches its own Next.js server
 See [the Supabase setup notes](supabase/README.md) for the database and hosted project setup.
 For the later Vercel setup, select Node.js 22 and use `npm run build` as the build command so the prebuild step copies the original About photo into the public assets.
 
+### Configure footer socials
+
+The shared footer always links to the Bookloop outreach email. To show official
+profiles, set `BOOKLOOP_INSTAGRAM_URL`, `BOOKLOOP_FACEBOOK_URL`, or
+`BOOKLOOP_TIKTOK_URL` to the confirmed HTTPS profile URLs before building.
+Unset or invalid URLs are omitted. Rebuild after changing deployment values so
+the links update on prerendered pages.
+
 ## Run the original static prototype
 
 Stage the original pages and the shared stylesheet together, then open [the prototype](http://localhost:8000). This is the same file layout used by GitHub Pages. The static directory loads Leaflet and map tiles over the internet.
@@ -117,3 +125,19 @@ The separate `events.html` page already demonstrates city and date filtering wit
 4. Connect the existing vibe-category tabs and filters to curated tags.
 5. Connect the events page to verified city-specific events, then automate refresh and expiry once the source workflow is reliable.
 6. If the project grows beyond a static prototype, move imports and scheduled refreshes to a small backend with caching, monitoring, and an editorial review process.
+
+## Contact inbox and email
+
+The Contact Us page saves submissions privately in Supabase and shows a reference
+number. Listing correction links prefill the published bookstore. Editors can review
+submissions and change their status at `/admin/contact`. Apply the contact migration
+to your local stack with `supabase migration up --local` without resetting your data.
+
+Notifications stay queued by default and the inbox serves as the preview. For live
+delivery, set `BOOKLOOP_CONTACT_DELIVERY=live`, a server-only
+`BOOKLOOP_CONTACT_RESEND_API_KEY`, and a verified `BOOKLOOP_CONTACT_FROM` sender.
+Editors can then send or retry each notification from the inbox. Notifications
+go to the Bookloop outreach address, never to the submitter. Retries reuse a
+[Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys)
+and are offered for 23 hours after the first attempt. After that, check the
+provider history before sending a notification manually.

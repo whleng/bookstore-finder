@@ -16,6 +16,7 @@ export default async function Admin() {
       <h1>Bookstore admin</h1>
       <div className="bl-actions">
         <BookloopLink href="/admin/bookstores/new" arrow>New bookstore</BookloopLink>
+        <BookloopLink href="/admin/contact" variant="secondary">Contact inbox</BookloopLink>
         <form action={signOut}><BookloopButton type="submit" variant="secondary">Sign out</BookloopButton></form>
       </div>
     </section>
