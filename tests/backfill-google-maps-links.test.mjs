@@ -76,6 +76,28 @@ test("builds an official Google Maps search link from the store name and address
   assert.equal(mapsSearchLink({ name: "", latitude: null, longitude: null }), null);
 });
 
+test("reads directory-style columns (lat, lon, street, unit, state)", () => {
+  const directoryRows = [
+    { id: "osm-node-1", name: "Forget-Me-Not Books", street: "517 Gaffney Road", unit: "Suite 2", city: "Fairbanks", state: "AK", postcode: "99701", lat: "64.836731", lon: "-147.716389", google_maps_url: "" },
+    { id: "overture-1", name: "Bosco's", city: "Anchorage", state: "AK", lat: 61.19, lon: -149.9, is_indie: "0" },
+    { id: "overture-2", name: "State Only Books", state: "AK", lat: 58.3, lon: -134.4 },
+    { id: "row-3", name: "No State Books", city: "Anchorage, AK", lat: 61.2, lon: -149.8 },
+  ];
+  const auditBefore = auditBookstores(directoryRows);
+  assert.equal(auditBefore.total, 4);
+  assert.equal(auditBefore.counts.missing_link, 4);
+  const plan = planBackfill(directoryRows);
+  assert.equal(plan.updates.length, 4);
+  assert.deepEqual(plan.skipped, []);
+  const query = (id) => new URL(plan.updates.find(update => update.id === id).google_maps_url).searchParams.get("query");
+  assert.equal(query("osm-node-1"), "Forget-Me-Not Books, 517 Gaffney Road, Suite 2, Fairbanks, AK");
+  assert.equal(query("overture-1"), "Bosco's, Anchorage, AK");
+  assert.equal(query("overture-2"), "State Only Books, AK");
+  assert.equal(query("row-3"), "No State Books, Anchorage, AK");
+  const auditAfter = auditBookstores(applyUpdatesByIndex(directoryRows, plan.updates));
+  assert.equal(auditAfter.okCount, 4);
+});
+
 test("validates coordinates and matches Google place names", () => {
   assert.equal(validCoordinates("1.2847", "103.8318"), true);
   assert.equal(validCoordinates("", "103.8318"), false);
