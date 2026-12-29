@@ -8,7 +8,7 @@ export const cities = {
     ],
     "zoom": 12,
     "code": "CITY 01 · ASIA",
-    "icon": "✳",
+    "icon": "",
     "caption": "Find your next little hideaway"
   },
   "new-york": {
@@ -19,7 +19,7 @@ export const cities = {
     ],
     "zoom": 12,
     "code": "CITY 02 · NORTH AMERICA",
-    "icon": "✷",
+    "icon": "",
     "caption": "Big city, tiny bookshop energy"
   },
   "chicago": {
@@ -30,7 +30,7 @@ export const cities = {
     ],
     "zoom": 11,
     "code": "CITY 03 · NORTH AMERICA",
-    "icon": "✦",
+    "icon": "",
     "caption": "A new favorite is around the corner"
   }
 } as const;

@@ -20,7 +20,6 @@ export default function AboutPage() {
           <img src="/group_photo.jpg" alt="The three book-loving friends behind bookloop in San Francisco" />
           <figcaption>
             <span>Reunited in San Francisco</span>
-            <span aria-hidden="true">✳</span>
           </figcaption>
         </figure>
         <p>The best bookstore visits gave us more than a book: a recommendation from someone who knew the shelves by heart, a conversation with another reader, or an event that brought people together around a story. We wanted to make those experiences easier to find, especially in a city you’re still getting to know.</p>
@@ -29,9 +28,5 @@ export default function AboutPage() {
       </div>
     </section>
 
-    <aside className="about-note">
-      <span aria-hidden="true">✦</span>
-      <p>Made for curious readers, independent bookshops, and anyone who says, “just one more aisle.”</p>
-    </aside>
   </>;
 }

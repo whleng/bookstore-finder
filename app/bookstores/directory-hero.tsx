@@ -7,11 +7,10 @@ export default function DirectoryHero() {
       <h1 id="page-title">Find your next<br /><span>bookshop.</span></h1>
       <p className="intro-copy">Pick a city and find a new favorite place to get lost for a while.</p>
       <a className="primary-link" href="#cities">Pick your city <span aria-hidden="true">↓</span></a>
-      <p className="hero-footnote"><span aria-hidden="true">✳</span> Starting in 3 book-loving cities</p>
+      <p className="hero-footnote">Starting in 3 book-loving cities</p>
     </div>
     <div className="hero-art" aria-hidden="true">
-      <span className="art-spark art-spark-one">✳</span>
-      <span className="art-spark art-spark-two">✦</span>
+
       <svg className="hero-book-illustration" viewBox="0 0 360 260" role="presentation">
         <path className="hero-book-shadow" d="M68 204h220v12H68z" />
         <g className="hero-stack-book hero-stack-book-bottom">

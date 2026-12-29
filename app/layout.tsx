@@ -16,10 +16,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <body>
       <SiteHeader />
       <main>{children}</main>
-      <footer className="site-footer">
-        <span>Made for people who say “just one more book.”</span>
-        <span>Go on, take the long way <span aria-hidden="true">✳</span></span>
-      </footer>
     </body>
   </html>;
 }

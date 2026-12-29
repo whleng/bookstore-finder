@@ -184,8 +184,8 @@ export default function Directory({
       </div>
       <div className="city-list" role="group" aria-label="Pilot cities">
         {cityIds.map(id => <button key={id} className="city-card" type="button" data-city={id} aria-pressed={city === id} onClick={() => chooseCity(id)}>
-          <span className="city-card-top"><span className="city-index">{cities[id].code}</span><span className="city-icon" aria-hidden="true">{cities[id].icon}</span></span>
-          <span className="city-card-bottom"><span><span className="city-name">{cities[id].name}</span><span className="city-caption">{cities[id].caption}</span></span><span className="city-arrow" aria-hidden="true">↗</span></span>
+          <span className="city-card-top"><span className="city-index">{cities[id].code}</span></span>
+          <span className="city-card-bottom"><span><span className="city-name">{cities[id].name}</span><span className="city-caption">{cities[id].caption}</span></span></span>
         </button>)}
       </div>
     </section>
@@ -267,11 +267,9 @@ export default function Directory({
     </section>
 
     <section className="about" id="about">
-      <span className="about-mark" aria-hidden="true">✳</span>
       <div>
         <p className="eyebrow">A small start, with a big love of bookshops</p>
-        <p className="about-copy">{liveListings ? "Explore bookshops and example vibe tags in Singapore, New York City, and Chicago."
-          : "This prototype uses fictional sample bookstore listings and example vibe tags to demonstrate how discovery could work in Singapore, New York City, and Chicago. Real bookstore information, tags, and event listings still need to be sourced and verified."}</p>
+        <p className="about-copy">This prototype uses fictional sample bookstore listings and example vibe tags to demonstrate how discovery could work in Singapore, New York City, and Chicago. Real bookstore information, tags, and event listings still need to be sourced and verified.</p>
       </div>
     </section>
   </>;
