@@ -34,6 +34,27 @@ Paste the branch’s Google Maps place or share link in the bookstore editor, se
 
 The public profile’s Directions link uses the saved branch location even if the embedded map doesn’t load. No Google Maps API key is required. On an existing local stack, apply the new column with `supabase migration up --local` without resetting existing listings.
 
+### Populate Google Maps links for existing bookstores
+
+`scripts/backfill-google-maps-links.mjs` adds a Google Maps link to every existing bookstore with coordinates and no link, then verifies the catalog. It never scrapes Google Maps.
+
+```sh
+# Check an export or the hosted database without changing data
+node scripts/backfill-google-maps-links.mjs --input bookstores.csv --verify
+node scripts/backfill-google-maps-links.mjs --supabase --verify
+
+# Fill missing links in an export (writes .with-maps-links.csv, .maps-links.sql and a JSON report)
+node scripts/backfill-google-maps-links.mjs --input bookstores.csv
+
+# Fill missing links in the hosted database (use a server-only service role key)
+SUPABASE_URL=https://<project>.supabase.co SUPABASE_SERVICE_ROLE_KEY=... \
+  node scripts/backfill-google-maps-links.mjs --supabase
+```
+
+A CSV or JSON row needs `id`, `name`, `latitude`, `longitude`, `google_maps_url` and `publication_status`. `address` and `city` (or `city_name`) make the search query more precise. By default each new link is an official Google Maps search link for the store name and address, or its coordinates when no address is known. It needs no API key. When a search link would repeat (for example, two branches without a street address in the same city), each of those rows gets an exact-coordinate link instead. With a `GOOGLE_MAPS_API_KEY` that can use the Places API (New), add `--places` to resolve the real Google place for each store. A place is accepted only when its name matches and it is within 300 m of the saved coordinates; other matches go to the report for manual review.
+
+`--verify` exits with status 1 if any row has no valid, unique link or no coordinates. A backfill exits with status 1 when a published row is still missing one. Existing valid links are kept unless you pass `--overwrite`. Rows without coordinates are reported as gaps and need coordinates first. For an export, run the generated `.maps-links.sql` in the Supabase SQL editor, or apply the updates directly with `--supabase`. Keep the service role key server-side and never commit it.
+
 ### Verify the migration
 
 ```sh
