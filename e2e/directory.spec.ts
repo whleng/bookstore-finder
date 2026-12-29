@@ -118,3 +118,28 @@ test("an admin can preview, publish, and archive a bookstore", async ({ page, br
     await anonymous.close();
   }
 });
+
+test("a listing correction receives a receipt and can be resolved privately", async ({ page }) => {
+  const message = "Please update this sample listing. Test reference " + randomUUID();
+  await page.goto("/bookstores/singapore/sg-paper-garden");
+  await page.getByRole("link", { name: "Suggest a listing correction" }).click();
+  await expect(page.getByRole("heading", { name: "Contact Us" })).toBeVisible();
+  await expect(page.getByText("About the listing for")).toContainText("Paper Garden");
+  await expect(page.getByLabel("Topic")).toHaveValue("correction");
+  await page.getByLabel("Name", { exact: true }).fill("Local test reader");
+  await page.getByLabel("Email", { exact: true }).fill("contact-test@example.test");
+  await page.getByLabel("Message", { exact: true }).fill(message);
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByRole("heading", { name: "Message received" })).toBeVisible();
+
+  await page.goto("/admin/contact");
+  await expect(page).toHaveURL(/\/admin\/login/);
+  await login(page, "admin@bookloop.test", "Bookloop-local-admin-123!");
+  await page.getByRole("link", { name: "Contact inbox" }).click();
+  const submission = page.getByRole("listitem").filter({ hasText: message });
+  await expect(submission).toContainText("Listing: The Paper Garden");
+  await submission.getByLabel("Status").selectOption("resolved");
+  await submission.getByRole("button", { name: "Save status" }).click();
+  await page.getByRole("link", { name: "Resolved", exact: true }).click();
+  await expect(submission).toBeVisible();
+});

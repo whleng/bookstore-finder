@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { profilePath, webUrl, type Shop, type ShopEvent, type Spotlight } from "@/lib/models";
 import BookMap from "./leaflet-map";
 
@@ -48,6 +49,7 @@ export default function ShopProfile({ shop, photos = [], spotlight, events = [],
       </figure>
     )}</div>}
     {shop.description && <p className="bl-preserve">{shop.description}</p>}
+    {!preview && <p><Link href={`/contact?listing=${encodeURIComponent(shop.id)}`}>Suggest a listing correction</Link></p>}
     <section>
       <h2>Plan a visit</h2>
       <p>{shop.address || "Address not listed"}</p>
