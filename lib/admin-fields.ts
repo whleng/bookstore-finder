@@ -1,3 +1,5 @@
+import { parseMapsUrl } from "./google-maps";
+
 export const operatingStatuses = ["unknown", "open", "temporarily_closed", "permanently_closed"] as const;
 
 function field(form: FormData, key: string, limit: number) {
@@ -45,6 +47,11 @@ export function shopFields(form: FormData, existingSlug = "") {
   const latitude = coordinate(form, "latitude", 90);
   const longitude = coordinate(form, "longitude", 180);
   if ((latitude === null) !== (longitude === null)) throw new Error("Enter both latitude and longitude or leave both blank.");
+  const rawMapsUrl = form.get("google_maps_url");
+  const mapsInput = typeof rawMapsUrl === "string" ? rawMapsUrl.trim() : "";
+  const mapsUrl = mapsInput ? parseMapsUrl(mapsInput) : null;
+  if (mapsInput && !mapsUrl) throw new Error("Enter a valid HTTPS Google Maps link.");
+  if (mapsUrl && latitude === null) throw new Error("A Google Maps link requires coordinates.");
   const website_url = field(form, "website_url", 500) || null;
   const public_source_url = field(form, "public_source_url", 500) || null;
   if ((website_url && !isWebUrl(website_url)) || (public_source_url && !isWebUrl(public_source_url))) {
@@ -56,7 +63,7 @@ export function shopFields(form: FormData, existingSlug = "") {
     throw new Error("Enter a valid verification date.");
   }
   return {
-    city_id, name, slug, latitude, longitude, website_url, public_source_url, operating_status,
+    city_id, name, slug, latitude, longitude, google_maps_url: mapsUrl?.href ?? null, website_url, public_source_url, operating_status,
     address: field(form, "address", 400) || null,
     neighborhood: field(form, "neighborhood", 150) || null,
     description: field(form, "description", 12000) || null,

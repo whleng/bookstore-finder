@@ -10,6 +10,7 @@ export type Shop = {
   neighborhood: string | null;
   latitude: number | null;
   longitude: number | null;
+  google_maps_url: string | null;
   description: string | null;
   website_url: string | null;
   social_links: Record<string, string> | null;
@@ -40,7 +41,7 @@ export type ShopEvent = {
 export const citySelect = "id,slug,name,default_timezone";
 export const tagSelect = "id,slug,category,label,emoji";
 export const shopSelect =
-  "id,city_id,slug,name,address,neighborhood,latitude,longitude,description,website_url,social_links,opening_hours,operating_status,publication_status,public_source_url,last_verified_at,updated_at," +
+  "id,city_id,slug,name,address,neighborhood,latitude,longitude,google_maps_url,description,website_url,social_links,opening_hours,operating_status,publication_status,public_source_url,last_verified_at,updated_at," +
   `city:cities(${citySelect}),bookstore_tags(tag:tags(${tagSelect}))`;
 export const draftBucket = "bookloop-drafts";
 export const photoBucket = "bookloop-public";

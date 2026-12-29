@@ -1,8 +1,10 @@
 "use client";
 
 import { BookloopButton } from "@/app/components/bookloop-action";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import BookMap from "@/app/components/leaflet-map";
+import { importGoogleMapsLink } from "@/app/admin/actions";
+import { mapsLinkLimit, type MapsImportResult } from "@/lib/google-maps";
 import { operatingStatuses } from "@/lib/admin-fields";
 import type { City, Shop, Tag } from "@/lib/models";
 
@@ -18,6 +20,20 @@ export default function ShopForm({ action, cities, tags, shop }: {
 }) {
   const [lat, setLat] = useState(String(shop?.latitude ?? ""));
   const [lng, setLng] = useState(String(shop?.longitude ?? ""));
+  const [mapsInput, setMapsInput] = useState("");
+  const [mapsLink, setMapsLink] = useState(shop?.google_maps_url ?? "");
+  const [mapsResult, setMapsResult] = useState<MapsImportResult | null>(null);
+  const [resolving, startResolve] = useTransition();
+  function resolveLink() {
+    setMapsResult(null);
+    startResolve(async () => {
+      try {
+        setMapsResult(await importGoogleMapsLink(mapsInput));
+      } catch {
+        setMapsResult({ error: "Could not check the link. Try again or enter coordinates manually." });
+      }
+    });
+  }
   const points = useMemo(() => lat && lng && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))
     && Math.abs(Number(lat)) <= 90 && Math.abs(Number(lng)) <= 180 ? [
       { id: "draft", name: "Bookstore location", lat: Number(lat), lng: Number(lng) },
@@ -48,6 +64,38 @@ export default function ShopForm({ action, cities, tags, shop }: {
       <label className="bl-field">Address<input name="address" defaultValue={shop?.address ?? ""} maxLength={400} /></label>
       <label className="bl-field">Neighborhood<input name="neighborhood" defaultValue={shop?.neighborhood ?? ""} maxLength={150} /></label>
     </div>
+    <fieldset>
+      <legend>Import location from Google Maps</legend>
+      <label className="bl-field">Google Maps link
+        <input value={mapsInput} placeholder="https://maps.app.goo.gl/…" maxLength={mapsLinkLimit}
+          inputMode="url" disabled={resolving} onChange={event => {
+            setMapsInput(event.target.value);
+            setMapsResult(null);
+          }} />
+      </label>
+      <div className="bl-actions">
+        <BookloopButton type="button" onClick={resolveLink} disabled={resolving || !mapsInput.trim()}>
+          {resolving ? "Looking up coordinates…" : "Look up coordinates"}
+        </BookloopButton>
+      </div>
+      <div role="status">
+        {mapsResult && ("error" in mapsResult ? <p>{mapsResult.error} Your current location hasn’t changed.</p> : <>
+          <p>Found latitude {mapsResult.latitude}, longitude {mapsResult.longitude}. Check that this is the correct branch.</p>
+          <BookloopButton type="button" onClick={() => {
+            setLat(String(mapsResult.latitude));
+            setLng(String(mapsResult.longitude));
+            setMapsLink(mapsResult.link);
+            setMapsInput("");
+            setMapsResult(null);
+          }}>Use these coordinates</BookloopButton>
+        </>)}
+      </div>
+      <input type="hidden" name="google_maps_url" value={mapsLink} />
+      {mapsLink && <p className="bl-actions">
+        <a href={mapsLink} target="_blank" rel="noreferrer">Open linked place in Google Maps</a>
+        <BookloopButton type="button" onClick={() => setMapsLink("")}>Remove Maps link</BookloopButton>
+      </p>}
+    </fieldset>
     <div className="bl-form-row">
       <label className="bl-field">Latitude<input name="latitude" type="number" step="any" min={-90} max={90}
         value={lat} onChange={event => setLat(event.target.value)} /></label>

@@ -1,11 +1,12 @@
 import { BookloopButton, BookloopLink } from "@/app/components/bookloop-action";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { changePhotoStatus, changePublication, saveBookstore, uploadPhoto } from "../../actions";
+import { changePhotoStatus, changePublication, deleteBookstore, saveBookstore, uploadPhoto } from "../../actions";
 import { isId } from "@/lib/admin-fields";
 import { listCities, listTags } from "@/lib/catalog";
 import { requireAdmin } from "@/lib/supabase";
 import { profilePath, shopSelect, type Shop, type ShopPhoto } from "@/lib/models";
+import DeleteBookstoreForm from "./delete-bookstore-form";
 import ShopForm from "./shop-form";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +46,7 @@ export default async function EditShop({ params, searchParams }: {
           && <form action={changePublication.bind(null, id, "archived")}>
           <BookloopButton type="submit" variant="secondary">{shop.publication_status === "archived" ? "Retry photo withdrawal" : "Archive"}</BookloopButton>
         </form>}
+        <DeleteBookstoreForm name={shop.name} action={deleteBookstore.bind(null, id)} />
       </div>}
     </section>
     <ShopForm key={shop ? `${id}:${shop.updated_at}` : id} action={saveBookstore.bind(null, id)} {...{ cities, tags, shop }} />
