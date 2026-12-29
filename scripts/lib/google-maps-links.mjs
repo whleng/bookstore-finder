@@ -77,16 +77,28 @@ export function distanceMeters(latitudeA, longitudeA, latitudeB, longitudeB) {
   return 2 * earthRadiusMeters * Math.asin(Math.min(1, Math.sqrt(halfChord)));
 }
 
+function hasWord(value, word) {
+  const haystack = normalizeText(value);
+  const needle = normalizeText(word);
+  return Boolean(needle) && ` ${haystack} `.includes(` ${needle} `);
+}
+
+// Accepts the Supabase export columns and the US directory CSV columns
+// (lat, lon, street, unit, city, state), so either file can be used directly.
 export function normalizeBookstoreRow(row = {}) {
   const cityValue = row.city_name ?? row.cityName ?? (row.city && typeof row.city === "object" ? row.city.name : row.city);
+  const town = text(cityValue);
+  const state = text(row.state ?? row.state_code ?? row.stateCode);
+  const city = town && state && !hasWord(town, state) ? `${town}, ${state}` : town || state;
+  const address = text(row.address) || [text(row.street), text(row.unit)].filter(Boolean).join(", ");
   return {
     id: text(row.id),
     name: text(row.name),
-    address: text(row.address),
-    city: text(cityValue),
-    latitude: row.latitude ?? null,
-    longitude: row.longitude ?? null,
-    google_maps_url: text(row.google_maps_url),
+    address,
+    city,
+    latitude: row.latitude ?? row.lat ?? null,
+    longitude: row.longitude ?? row.lon ?? row.lng ?? null,
+    google_maps_url: text(row.google_maps_url ?? row.googleMapsUrl),
     publication_status: clean(row.publication_status).toLowerCase(),
   };
 }
