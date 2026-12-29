@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import SiteFooter from "./components/site-footer";
 import SiteHeader from "./components/site-header";
 import "leaflet/dist/leaflet.css";
 import "../styles.css";
@@ -16,6 +17,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <body>
       <SiteHeader />
       <main>{children}</main>
+      <SiteFooter />
     </body>
   </html>;
 }
