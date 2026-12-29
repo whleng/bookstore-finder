@@ -21,7 +21,7 @@ The public profile for the Singapore fixture is at `/bookstores/singapore/sg-pap
 
 Apply migrations without seed data. In particular, do not pass `--include-seed` when deploying the migration to production. Disable open signup in hosted Supabase Auth separately. Create only Purva, Suzy, and Wen as confirmed email-and-password users in the Supabase dashboard, with individual passwords handled privately. The current app has a password sign-in screen but no invitation acceptance or password reset screen. After obtaining their Auth UUIDs, use [the provisioning template](provision-admins.sql.example) in a trusted SQL session.
 
-The placeholder values must be replaced with the invited identities' actual UUIDs. No production emails, passwords, or identities are committed here. The production catalog starts empty except for city and tag lookup data.
+The placeholder values must be replaced with the invited identities' actual UUIDs. No production emails, passwords, or identities are committed here. The production catalog starts empty except for city and tag lookup data. Before public signup or reader accounts are enabled, use [the account creation security review](../docs/account-security-review.md).
 
 ## Photo visibility
 
