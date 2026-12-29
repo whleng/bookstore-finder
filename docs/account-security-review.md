@@ -23,7 +23,7 @@ Decisions for Wen Hui are in Section 11. Each one has a recommended default so t
 
 **Not reviewed:** the hosted Supabase project settings, the hosted Auth settings, the Vercel project settings, the Resend account and DNS records. These were not accessible during the review. Items that depend on those settings are marked **[verify in dashboard]**. No live traffic or penetration tests were run.
 
-**Method:** manual code review; threat model; comparison with common web security controls (OWASP ASVS and cheat sheets, NIST SP 800-63B); alignment with the 29 December meeting decisions. Each finding names the evidence in the code.
+**Method:** manual code review; threat model; comparison with common web security controls (OWASP ASVS and cheat sheets, NIST SP 800-63, revision 4); alignment with the 29 December meeting decisions. Each finding names the evidence in the code.
 
 **Assumptions about the future registration flow** (the proposed flow document from Wen Hui was not available):
 - Reader accounts are optional and arrive in Phase 2. They are separate from admin accounts.
@@ -117,7 +117,7 @@ Severity: **High** = fix before public launch; **Medium** = fix before launch or
 | F7 | Medium | Event approval is not atomic. The action inserts a published `events` row, then updates the submission. If the update fails, a retry can publish the event twice, and two editors approving at once can both insert. | `approveEventSubmission` in `app/admin/events/actions.ts` (select, insert, then update; no transaction or status guard on insert) | Move approval into one `SECURITY DEFINER` database function that locks the submission, requires `status = 'pending'`, inserts the event and marks the submission approved in one transaction. |
 | F8 | Medium | No audit log for admin actions (publish, archive, delete, photo publish/withdraw, event approval/rejection, contact status changes). With three shared-power admins, there is no record of who changed what. | No audit table or logging in `app/admin/actions.ts`, `app/admin/contact/actions.ts`, `app/admin/events/actions.ts` | Add an append-only `admin_audit_log` table, written by triggers or action-level calls (Section 6.6). |
 | F9 | Medium | No privacy policy, terms page, retention schedule or deletion path. Contact rows store names, emails and messages forever. | No policy pages in `app/`; no cleanup job or retention column in migrations | Publish privacy and terms pages; set retention and add a cleanup function; give a deletion request path (Sections 6.9 and 8). |
-| F10 | Medium | No security headers or CSP; cookies are not explicitly marked `HttpOnly`; portrait and cross-site protections rely on framework defaults. | `next.config.ts` has no `headers()`; `createServerClient` uses default cookie options | Add the headers in Section 6.7; test a report-only CSP that allows Turnstile and map tiles; review cookie options. |
+| F10 | Medium | No security headers or CSP; cookies are not explicitly marked `HttpOnly`; frame and cross-site protections rely on framework defaults. | `next.config.ts` has no `headers()`; `createServerClient` uses default cookie options | Add the headers in Section 6.7; test a report-only CSP that allows Turnstile and map tiles; review cookie options. |
 | F11 | Low | Uploaded photos are checked by magic bytes but not re-encoded. File metadata (for example phone GPS location) stays in the image, and a malformed image passes the check. Admin-only today. | `uploadPhoto` in `app/admin/actions.ts`; draft to public copy in `changePhotoStatus` copies the original bytes | Before user uploads (BOOK-31), re-encode images on the server and strip metadata before the public copy. |
 | F12 | Low | No monitoring or quota alerts. Supabase, Vercel and Resend usage can approach limits without warning. Free Supabase projects may pause after a week without activity. **[verify in dashboard]** | No alert code or runbook in the repo | Set usage alerts and a weekly check; decide when a paid Supabase plan is needed (Section 9). |
 | F13 | Low | Trigger functions and `valid_timezone` keep default `PUBLIC` execute. New tables or functions without pgTAP tests can regress without notice. | `20261206000000_bookloop_directory.sql`; only `contact` and `directory` pgTAP files exist | Revoke execute from `public`, `anon` and `authenticated` on trigger functions; add pgTAP for every new function and table, including `event_submissions`. |
@@ -359,12 +359,13 @@ Notes:
 
 ```ts
 const { data: aal } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-if (aal?.nextLevel === "aal2" && aal?.currentLevel !== "aal2") redirect("/admin/mfa");
+// aal2 means a verified factor was used in this session. aal1 means no factor is enrolled or verified.
+if (aal?.currentLevel !== "aal2") redirect("/admin/mfa");
 ```
 
-   Do not stop at the UI. Admin writes also pass through PostgREST and RLS. Check whether the hosted project puts the authentication assurance level (`aal`) in the JWT and add an RLS check (for example in `is_admin()` or each admin policy) so an `aal1` token cannot write. **[verify claim name in hosted project]** If the claim is not available, keep an admin allowlist in the server actions and revoke direct table write grants from `authenticated`, routing all admin writes through tested `SECURITY DEFINER` functions. Test the chosen approach locally.
+   `/admin/mfa` must show enrollment when no verified factor exists (for example `nextLevel === "aal1"`) and the verification challenge when one exists (`nextLevel === "aal2"`). Every admin must have a verified factor; the gate is not met until all three enroll. Do not stop at the UI. Admin writes also pass through PostgREST and RLS. Check whether the hosted project puts the authentication assurance level (`aal`) in the JWT and add an RLS check (for example in `is_admin()` or each admin policy) so an `aal1` token cannot write. **[verify claim name in hosted project]** If the claim is not available, keep an admin allowlist in the server actions and revoke direct table write grants from `authenticated`, routing all admin writes through tested `SECURITY DEFINER` functions. Test the chosen approach locally.
 
-   Recovery: Supabase does not give a self-service bypass code for a lost authenticator. Write a runbook: another admin removes the lost factor in the Supabase dashboard after identity confirmation, the admin signs in and enrolls a new factor. Enroll a second device for each admin if the team agrees. Never store TOTP secrets in chat or the repo.
+   Recovery: the standard Supabase Auth MFA flow does not document self-service recovery codes for a lost TOTP factor. **[verify in dashboard]** Write a runbook: another admin removes the lost factor in the Supabase dashboard after identity confirmation, the admin signs in and enrolls a new factor. Enroll a second device for each admin if the team agrees. Never store TOTP secrets in chat or the repo.
 3. **Password reset.** Add `/admin/forgot-password` and `/admin/reset-password`. Call `resetPasswordForEmail` with `redirectTo` set to the exact production URL (no open redirect). Configure custom SMTP first: Supabase's built-in email sender is for testing and has a very low hourly limit. **[verify in dashboard]** Alternatively, document a tested dashboard reset runbook for the three admins and keep it current. Either way, store admin passwords in a password manager as long unique passphrases (20+ characters).
 4. **Session limits.** Set a short access-token lifetime (one hour or less) and keep refresh-token rotation on. Check Supabase Auth session controls for time-boxed sessions and inactivity timeout, and set an admin session limit (for example 8 hours). **[verify in dashboard]** Add a "Sign out of all devices" action for admins (global sign-out).
 5. **Fewer, named admins.** Keep exactly the three named admins. Remove an admin row and disable the Auth user the same day a person leaves the project. Use the provisioning SQL only in a trusted session, never through the app or API.
@@ -376,7 +377,7 @@ Create an append-only admin audit log. Triggers capture changes even if someone 
 ```sql
 create table public.admin_audit_log (
   id bigint generated always as identity primary key,
-  actor_id uuid references auth.users(id),
+  actor_id uuid references auth.users(id) on delete set null,
   action text not null check (char_length(action) <= 60),
   target_table text not null check (char_length(target_table) <= 60),
   target_id text,
@@ -439,7 +440,7 @@ Use this section when the team builds reader accounts. Keep signup disabled unti
 2. **Sign up.** Ask for email, password (minimum 12 characters, paste and password managers allowed) and the Turnstile challenge. Submit through a Next.js server action that calls Supabase Auth `signUp` with `emailRedirectTo` set to the exact `/auth/confirm` URL on the production origin. **Enable CAPTCHA in Supabase Auth settings too**, so the Auth endpoint itself verifies the Turnstile token; verifying only in our action leaves the public Auth endpoint open to direct calls. **[verify in dashboard]**
 3. **Confirm email.** Supabase sends a confirmation link. With email confirmation on, the user gets no session until the link is used. Show "Check your email" without saying whether the address was new or already registered.
 4. **First sign-in.** A trigger on `auth.users` creates one `public.profiles` row. The profile has an optional display name (1 to 50 characters, plain text) and status `active`. Never ask for birth date, phone or address.
-5. **Low-trust start (24 hours).** New accounts can browse and save bookstores. They cannot cast counted vibe votes until 24 hours after `created_at`; they can still submit events or bookstore suggestions, which enter the admin queue with the trust flag visible to editors. This reduces the value of bulk fake accounts without blocking real readers for long.
+5. **Low-trust start (24 hours).** New accounts can browse and save bookstores. They cannot cast counted vibe votes until 24 hours after `created_at`; they can still submit events or bookstore suggestions, which enter the admin queue where editors see the submitter's account age and recent history. This reduces the value of bulk fake accounts without blocking real readers for long.
 6. **Normal use.** Signed-in votes count once per user per bookstore and category (only if the team decides signed-in votes should be separate from anonymous votes; see Section 11). All public content still needs approval.
 7. **Reset and recovery.** `/forgot-password` calls `resetPasswordForEmail`; the reset screen accepts a new password and then signs out other sessions. Reset responses are always the same, whether or not the email exists.
 8. **Sign out and delete.** Provide "Sign out", "Sign out of all devices", and (at first) a "Delete my account" request link to the contact form. Add self-service deletion when volume needs it: a server action calls a `delete_my_data()` function, then removes the Auth user with the Admin API (service role, server-only) and signs the user out.
@@ -454,10 +455,10 @@ Check each row in the hosted dashboard before enabling signup. Local `config.tom
 | Email confirmations | On | Proves the person controls the email; blocks mass fake signups |
 | CAPTCHA protection | On with Turnstile site key and secret, when the plan supports it **[verify]** | Protects Auth endpoints even from direct calls |
 | Minimum password length | 12 (or 15 if the team prefers) | Length beats forced symbols; allow passphrases and paste |
-| Password requirements | Optional; avoid forced periodic rotation | Follow NIST SP 800-63B |
+| Password requirements | Optional; avoid forced periodic rotation | Follow NIST SP 800-63 (revision 4) |
 | Leaked password protection | On if available on the plan **[verify]** | Blocks passwords found in breaches |
 | JWT expiry | 3,600 seconds or less | Limits stolen-token lifetime |
-| Refresh token rotation | On; reuse interval default (10 s) | Detects token replay |
+| Refresh token rotation | On; keep the dashboard default reuse interval **[verify]** | Detects token replay |
 | Time-boxed sessions / inactivity timeout | On if available; readers 7 days, admins 8 hours **[verify]** | Limits shared-device exposure |
 | Site URL and redirect URLs | Exact production origin and `/auth/confirm`; exact preview origin or protected preview pattern; no unrelated origins | Stops open redirects and token leaks |
 | Custom SMTP | Resend with verified domain; SPF, DKIM, DMARC set | Built-in email is test-only and rate limited **[verify]** |
@@ -760,7 +761,7 @@ No paid service is needed for any item. If the team wants a paid WAF or SMS late
 - Resend (email API and SMTP): https://resend.com/docs
 - Next.js security headers and server actions: https://nextjs.org/docs/app/api-reference/config/next-config-js/headers and https://nextjs.org/docs/app/api-reference/functions/server-actions
 - OWASP ASVS and cheat sheets: https://owasp.org/www-project-application-security-verification-standard/ and https://cheatsheetseries.owasp.org/
-- NIST SP 800-63B (digital identity, passwords and authenticators): https://pages.nist.gov/800-63-4/
+- NIST SP 800-63 (Digital Identity Guidelines, revision 4; passwords and authenticators): https://pages.nist.gov/800-63-4/
 - Singapore PDPA: https://www.pdpc.gov.sg/ ; GDPR: https://gdpr-info.eu/ ; California CCPA/CPRA: https://oag.ca.gov/privacy/ccpa
 
 **Related tickets:** BOOK-25, BOOK-28, BOOK-31, BOOK-33, BOOK-35, BOOK-15, BOOK-30. Suggested follow-up tickets are listed in Section 12.
